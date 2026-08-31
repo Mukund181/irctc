@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">🚂 IRCTC <span>E-Ticketing</span></a>
+      <ul class="nav-links">
+        <li><a href="/search" class="active">Search Trains</a></li>
+        <li><a href="/pnr">PNR Enquiry</a></li>
+        <% if (user) { %>
+          <li><a href="/wallet" style="color: #ff9800; font-weight: 600;">💰 ₹<%= (user.wallet_balance || 0).toFixed(0) %></a></li>
+          <% if (user.is_admin) { %>
+            <li><a href="/admin" style="color: #e040fb;">📊 Admin</a></li>
+          <% } else { %>
+            <li><a href="/bookings">My Bookings</a></li>
+          <% } %>
+          <li><a href="/logout">Logout (<%= user.full_name.split(' ')[0] %>)</a></li>
+        <% } else { %>
+          <li><a href="/login">Login</a></li>
+          <li><a href="/register">Register</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </nav>
+
+  <% if (flash) { %>
+    <div class="container">
+      <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+    </div>
+  <% } %>
+
+  <div class="container">
+    <!-- Search Form -->
+    <div class="card">
+      <div class="card-header">🔍 Search Trains</div>
+      <form action="/search" method="GET">
+        <div class="form-row">
+          <div class="form-group">
+            <label>From Station (Code)</label>
+            <input type="text" name="from" value="<%= query.from || '' %>"
+                   placeholder="e.g. NDLS" required list="stations-from"
+                   style="text-transform: uppercase;">
+            <datalist id="stations-from">
+              <% if (typeof stations !== 'undefined' && stations.length) { %>
+                <% stations.forEach(s => { %>
+                  <option value="<%= s.code %>"><%= s.name %> (<%= s.city %>)</option>
+                <% }); %>
+              <% } %>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label>To Station (Code)</label>
+            <input type="text" name="to" value="<%= query.to || '' %>"
+                   placeholder="e.g. BCT" required list="stations-to"
+                   style="text-transform: uppercase;">
+            <datalist id="stations-to">
+              <% if (typeof stations !== 'undefined' && stations.length) { %>
+                <% stations.forEach(s => { %>
+                  <option value="<%= s.code %>"><%= s.name %> (<%= s.city %>)</option>
+                <% }); %>
+              <% } %>
+            </datalist>
+          </div>
+          <div class="form-group">
+            <label>Journey Date</label>
+            <input type="date" name="date" value="<%= query.date || '' %>">
+          </div>
+          <div class="form-group">
+            <label>Class (Optional)</label>
+            <select name="class">
+              <option value="">All Classes</option>
+              <option value="1A" <%= query.class === '1A' ? 'selected' : '' %>>AC First (1A)</option>
+              <option value="2A" <%= query.class === '2A' ? 'selected' : '' %>>AC 2-Tier (2A)</option>
+              <option value="3A" <%= query.class === '3A' ? 'selected' : '' %>>AC 3-Tier (3A)</option>
+              <option value="SL" <%= query.class === 'SL' ? 'selected' : '' %>>Sleeper (SL)</option>
+              <option value="CC" <%= query.class === 'CC' ? 'selected' : '' %>>Chair Car (CC)</option>
+              <option value="EC" <%= query.class === 'EC' ? 'selected' : '' %>>Exec Chair (EC)</option>
+            </select>
+          </div>
+        </div>
+        <button type="submit" class="btn btn-accent">Search</button>
+      </form>
+    </div>
+
+    <% if (typeof error !== 'undefined' && error) { %>
+      <div class="flash flash-error"><%= error %></div>
+    <% } %>
+
+    <!-- Results -->
+    <% if (results && results.trains) { %>
+      <div style="margin-bottom: 16px;">
+        <h2 style="color: var(--primary); font-size: 1.1rem;">
+          <%= results.count %> train<%= results.count !== 1 ? 's' : '' %> found:
+          <%= results.from_station.name %> → <%= results.to_station.name %>
+          <span style="color: var(--text-light); font-weight: normal; font-size: 0.9rem;">
+            (<%= results.date %>, <%= results.day %>)
+          </span>
+        </h2>
+      </div>
+
+      <% results.trains.forEach(t => { %>
+        <div class="train-card">
+          <div class="train-header">
+            <div>
+              <span class="train-number"><%= t.train.train_number %></span>
+              <span class="train-name"><%= t.train.name %></span>
+            </div>
+            <span class="train-type"><%= t.train.train_type %></span>
+          </div>
+
+          <div class="train-route">
+            <div class="station-info">
+              <div class="station-code"><%= results.from_station.code %></div>
+              <div class="station-time"><%= t.departure_time || 'N/A' %></div>
+              <% if (t.departure_day_offset > 0) { %>
+                <div style="font-size: 0.7rem; color: var(--accent);">Day +<%= t.departure_day_offset %></div>
+              <% } %>
+            </div>
+            <div class="route-line">
+              <span><%= Math.floor(t.duration_minutes / 60) %>h <%= t.duration_minutes % 60 %>m • <%= t.distance_km %> km</span>
+            </div>
+            <div class="station-info">
+              <div class="station-code"><%= results.to_station.code %></div>
+              <div class="station-time"><%= t.arrival_time || 'N/A' %></div>
+              <% if (t.arrival_day_offset > 0) { %>
+                <div style="font-size: 0.7rem; color: var(--accent);">Day +<%= t.arrival_day_offset %></div>
+              <% } %>
+            </div>
+          </div>
+
+          <div class="class-options">
+            <% t.available_classes.forEach(c => { %>
+              <a href="/book?train_id=<%= t.train.id %>&class_type=<%= c.class_type %>&from=<%= results.from_station.code %>&to=<%= results.to_station.code %>&date=<%= results.date %>&fare=<%= c.fare %>"
+                 class="class-badge">
+                <strong><%= c.class_type %></strong>
+                <span>(<%= c.total_seats %> seats)</span>
+                <span class="fare">₹<%= c.fare %></span>
+              </a>
+            <% }); %>
+          </div>
+        </div>
+      <% }); %>
+
+      <% if (results.trains.length === 0) { %>
+        <div class="card" style="text-align: center; padding: 40px;">
+          <p style="font-size: 1.1rem; color: var(--text-light);">No trains found for this route on the selected date.</p>
+          <p style="font-size: 0.9rem; color: var(--text-light);">Try a different date or route.</p>
+        </div>
+      <% } %>
+    <% } %>
+  </div>
+
+  <footer class="footer">
+    <p>IRCTC E-Ticketing System — Distributed Systems Demo</p>
+  </footer>
+</body>
+</html>

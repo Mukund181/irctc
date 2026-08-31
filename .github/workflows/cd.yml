@@ -1,0 +1,108 @@
+name: CD Pipeline
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - '.github/workflows/ci.yml'
+      - 'simulation/**'
+
+env:
+  AWS_REGION: ap-south-1
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+      contents: read
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Login to Amazon ECR
+        id: ecr-login
+        uses: aws-actions/amazon-ecr-login@v2
+
+      - name: Build and push images
+        env:
+          ECR_REGISTRY: ${{ steps.ecr-login.outputs.registry }}
+          IMAGE_TAG: ${{ github.sha }}
+        run: |
+          services=("auth-service" "train-service" "booking-service" "payment-service" "notification-service" "gateway")
+          for svc in "${services[@]}"; do
+            echo "Building $svc..."
+            docker build -t $ECR_REGISTRY/irctc-$svc:$IMAGE_TAG -t $ECR_REGISTRY/irctc-$svc:latest ./$svc
+            docker push $ECR_REGISTRY/irctc-$svc:$IMAGE_TAG
+            docker push $ECR_REGISTRY/irctc-$svc:latest
+          done
+
+  deploy:
+    runs-on: ubuntu-latest
+    needs: build-and-push
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure AWS credentials
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+          aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Deploy to EC2 instances
+        env:
+          EC2_KEY: ${{ secrets.EC2_SSH_KEY }}
+          EC2_INSTANCE_1: ${{ secrets.EC2_HOST_1 }}
+          EC2_INSTANCE_2: ${{ secrets.EC2_HOST_2 }}
+          EC2_INSTANCE_3: ${{ secrets.EC2_HOST_3 }}
+          ECR_REGISTRY: ${{ secrets.ECR_REGISTRY }}
+        run: |
+          # Write SSH key
+          echo "$EC2_KEY" > /tmp/ec2-key.pem
+          chmod 600 /tmp/ec2-key.pem
+
+          # Deploy function
+          deploy_to_host() {
+            local host=$1
+            local services=$2
+            echo "Deploying to $host: $services"
+
+            ssh -o StrictHostKeyChecking=no -i /tmp/ec2-key.pem ubuntu@$host << EOF
+              # Login to ECR
+              aws ecr get-login-password --region ${AWS_REGION} | docker login --username AWS --password-stdin ${ECR_REGISTRY}
+
+              # Pull latest images
+              for svc in $services; do
+                docker pull ${ECR_REGISTRY}/irctc-\$svc:latest
+              done
+
+              # Restart containers
+              cd /home/ubuntu/irctc
+              docker compose pull
+              docker compose up -d --remove-orphans
+          EOF
+          }
+
+          # Instance 1: Gateway + Auth
+          deploy_to_host "$EC2_INSTANCE_1" "gateway auth-service"
+
+          # Instance 2: Train + Booking
+          deploy_to_host "$EC2_INSTANCE_2" "train-service booking-service"
+
+          # Instance 3: Payment + Notification
+          deploy_to_host "$EC2_INSTANCE_3" "payment-service notification-service"
+
+      - name: Verify deployment
+        run: |
+          echo "Waiting 30s for services to start..."
+          sleep 30
+          # Health checks would go here
+          echo "Deployment complete!"

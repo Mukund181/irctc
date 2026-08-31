@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= typeof title !== 'undefined' ? title : 'IRCTC E-Ticketing' %></title>
+  <meta name="description" content="IRCTC E-Ticketing System — Book train tickets online">
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">🚂 IRCTC <span>E-Ticketing</span></a>
+      <ul class="nav-links">
+        <li><a href="/search">Search Trains</a></li>
+        <li><a href="/pnr">PNR Enquiry</a></li>
+        <% if (typeof user !== 'undefined' && user) { %>
+          <li><a href="/wallet" style="color: #2ecc71; font-weight: 600;">💰 ₹<%= user.wallet_balance || '1000' %></a></li>
+          <li><a href="/bookings">My Bookings</a></li>
+          <% if (user.is_admin) { %>
+            <li><a href="/admin" style="color: #f39c12; font-weight: 600;">📊 Admin</a></li>
+          <% } %>
+          <li><a href="/logout">Logout (<%= user.full_name ? user.full_name.split(' ')[0] : 'User' %>)</a></li>
+        <% } else { %>
+          <li><a href="/login">Login</a></li>
+          <li><a href="/register">Register</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </nav>
+
+  <% if (typeof flash !== 'undefined' && flash) { %>
+    <div class="container">
+      <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+    </div>
+  <% } %>
+
+  <%- body %>
+
+  <footer class="footer">
+    <p>IRCTC E-Ticketing System — Distributed Systems Demo Project</p>
+    <p>Microservices • Event-Driven • Concurrent Booking • ACID Compliant</p>
+  </footer>
+</body>
+</html>

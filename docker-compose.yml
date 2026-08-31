@@ -1,0 +1,205 @@
+version: "3.9"
+
+services:
+  # ============================================
+  # DATA LAYER
+  # ============================================
+  postgres:
+    image: postgres:16-alpine
+    container_name: irctc-postgres
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-irctc_admin}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-irctc_secret_2026}
+      POSTGRES_MULTIPLE_DATABASES: auth_db,train_db,booking_db
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/scripts/init-multi-db.sh:/docker-entrypoint-initdb.d/init-multi-db.sh
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-irctc_admin}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+    networks:
+      - irctc-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: irctc-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 256mb --maxmemory-policy allkeys-lru
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - irctc-network
+
+  # ============================================
+  # MICROSERVICES
+  # ============================================
+  auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
+    container_name: irctc-auth
+    environment:
+      - NODE_ENV=development
+      - PORT=3001
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-irctc_admin}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-irctc_secret_2026}
+      - POSTGRES_DB=auth_db
+      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key-change-in-production}
+      - JWT_EXPIRY=${JWT_EXPIRY:-1h}
+      - REDIS_URL=redis://redis:6379
+    ports:
+      - "3001:3001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - irctc-network
+    restart: unless-stopped
+
+  train-service:
+    build:
+      context: ./train-service
+      dockerfile: Dockerfile
+    container_name: irctc-train
+    environment:
+      - DJANGO_SECRET_KEY=${DJANGO_SECRET_KEY:-django-insecure-change-me}
+      - DJANGO_DEBUG=${DJANGO_DEBUG:-True}
+      - DJANGO_ALLOWED_HOSTS=*
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-irctc_admin}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-irctc_secret_2026}
+      - POSTGRES_DB=train_db
+      - REDIS_URL=redis://redis:6379
+    ports:
+      - "8001:8001"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - irctc-network
+    restart: unless-stopped
+
+  booking-service:
+    build:
+      context: ./booking-service
+      dockerfile: Dockerfile
+    container_name: irctc-booking
+    environment:
+      - NODE_ENV=development
+      - PORT=3002
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-irctc_admin}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-irctc_secret_2026}
+      - POSTGRES_DB=booking_db
+      - REDIS_URL=redis://redis:6379
+      - TRAIN_SERVICE_URL=http://train-service:8001
+      - PAYMENT_SERVICE_URL=http://payment-service:3003
+      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key-change-in-production}
+    ports:
+      - "3002:3002"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      train-service:
+        condition: service_started
+    networks:
+      - irctc-network
+    restart: unless-stopped
+
+  payment-service:
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    container_name: irctc-payment
+    environment:
+      - NODE_ENV=development
+      - PORT=3003
+      - POSTGRES_HOST=postgres
+      - POSTGRES_PORT=5432
+      - POSTGRES_USER=${POSTGRES_USER:-irctc_admin}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD:-irctc_secret_2026}
+      - POSTGRES_DB=booking_db
+      - REDIS_URL=redis://redis:6379
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - INTERNAL_SECRET=${INTERNAL_SECRET:-irctc-internal-secret}
+      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key-change-in-production}
+    ports:
+      - "3003:3003"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - irctc-network
+    restart: unless-stopped
+
+  notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
+    container_name: irctc-notification
+    environment:
+      - NODE_ENV=development
+      - PORT=3004
+      - REDIS_URL=redis://redis:6379
+    ports:
+      - "3004:3004"
+    depends_on:
+      redis:
+        condition: service_healthy
+    networks:
+      - irctc-network
+    restart: unless-stopped
+
+  gateway:
+    build:
+      context: ./gateway
+      dockerfile: Dockerfile
+    container_name: irctc-gateway
+    environment:
+      - NODE_ENV=development
+      - PORT=3000
+      - AUTH_SERVICE_URL=http://auth-service:3001
+      - TRAIN_SERVICE_URL=http://train-service:8001
+      - BOOKING_SERVICE_URL=http://booking-service:3002
+      - PAYMENT_SERVICE_URL=http://payment-service:3003
+      - REDIS_URL=redis://redis:6379
+      - JWT_SECRET=${JWT_SECRET:-super-secret-jwt-key-change-in-production}
+      - SESSION_SECRET=${SECRET_KEY:-change-me-to-a-random-string}
+    ports:
+      - "3000:3000"
+    depends_on:
+      - auth-service
+      - train-service
+      - booking-service
+      - payment-service
+      - notification-service
+    networks:
+      - irctc-network
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+
+networks:
+  irctc-network:
+    driver: bridge

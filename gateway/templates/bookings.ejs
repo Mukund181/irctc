@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">🚂 IRCTC <span>E-Ticketing</span></a>
+      <ul class="nav-links">
+        <li><a href="/search">Search Trains</a></li>
+        <li><a href="/pnr">PNR Enquiry</a></li>
+        <% if (user) { %>
+          <li><a href="/wallet" style="color: #ff9800; font-weight: 600;">💰 ₹<%= (user.wallet_balance || 0).toFixed(0) %></a></li>
+          <li><a href="/bookings" class="active">My Bookings</a></li>
+          <li><a href="/logout">Logout</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </nav>
+
+  <% if (flash) { %>
+    <div class="container"><div class="flash flash-<%= flash.type %>"><%= flash.message %></div></div>
+  <% } %>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-header">📋 My Bookings</div>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="flash flash-error"><%= error %></div>
+      <% } %>
+
+      <% if (bookings.length === 0) { %>
+        <p style="text-align: center; padding: 40px; color: var(--text-light);">
+          No bookings found. <a href="/search" style="color: var(--primary);">Search for trains</a> to book.
+        </p>
+      <% } else { %>
+        <div class="table-responsive">
+          <table>
+            <thead>
+              <tr>
+                <th>PNR</th>
+                <th>Train</th>
+                <th>Route</th>
+                <th>Date</th>
+                <th>Class</th>
+                <th>Passengers</th>
+                <th>Fare</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% bookings.forEach(b => { %>
+                <tr>
+                  <td><a href="/booking/<%= b.id %>" style="color: var(--primary); font-weight: 600;"><%= b.pnr %></a></td>
+                  <td><%= b.train_number %></td>
+                  <td><%= b.from_station %> → <%= b.to_station %></td>
+                  <td><%= new Date(b.journey_date).toLocaleDateString('en-IN', { day: '2-digit', month: 'short' }) %></td>
+                  <td><%= b.class_type %></td>
+                  <td><%= b.num_passengers %></td>
+                  <td style="font-weight: 600;">₹<%= b.total_fare %></td>
+                  <td><span class="status-badge status-<%= b.status %>"><%= b.status %></span></td>
+                  <td>
+                    <a href="/booking/<%= b.id %>" class="btn btn-sm btn-primary">View</a>
+                  </td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <footer class="footer"><p>IRCTC E-Ticketing System</p></footer>
+</body>
+</html>

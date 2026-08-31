@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <meta name="description" content="IRCTC E-Ticketing — Book train tickets online">
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .autocomplete-wrapper { position: relative; }
+    .autocomplete-list {
+      position: absolute; top: 100%; left: 0; right: 0; z-index: 50;
+      background: white; border: 1px solid #ccc; border-top: none;
+      border-radius: 0 0 6px 6px; max-height: 220px; overflow-y: auto;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.15); display: none;
+    }
+    .autocomplete-list.show { display: block; }
+    .autocomplete-item {
+      padding: 10px 14px; cursor: pointer; font-size: 0.9rem;
+      border-bottom: 1px solid #f0f0f0; display: flex; justify-content: space-between;
+    }
+    .autocomplete-item:hover, .autocomplete-item.active {
+      background: #e8eaf6; color: var(--primary);
+    }
+    .autocomplete-item .code { font-weight: 700; color: var(--primary); min-width: 50px; }
+    .autocomplete-item .name { flex: 1; margin-left: 10px; }
+    .autocomplete-item .city { color: var(--text-light); font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">🚂 IRCTC <span>E-Ticketing</span></a>
+      <ul class="nav-links">
+        <li><a href="/search">Search Trains</a></li>
+        <li><a href="/pnr">PNR Enquiry</a></li>
+        <% if (user) { %>
+          <li><a href="/wallet" style="color: #ff9800; font-weight: 600;">💰 ₹<%= (user.wallet_balance || 0).toFixed(0) %></a></li>
+          <% if (user.is_admin) { %>
+            <li><a href="/admin" style="color: #e040fb;">📊 Admin</a></li>
+          <% } else { %>
+            <li><a href="/bookings">My Bookings</a></li>
+          <% } %>
+          <li><a href="/logout">Logout (<%= user.full_name.split(' ')[0] %>)</a></li>
+        <% } else { %>
+          <li><a href="/login">Login</a></li>
+          <li><a href="/register">Register</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </nav>
+
+  <% if (flash) { %>
+    <div class="container">
+      <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+    </div>
+  <% } %>
+
+  <div class="hero">
+    <h1>Welcome to IRCTC E-Ticketing</h1>
+    <p>Book your train tickets quickly and securely</p>
+  </div>
+
+  <div class="container">
+    <div style="display: grid; grid-template-columns: 1.2fr 0.8fr; gap: 20px;">
+
+      <!-- Quick Search -->
+      <div class="card">
+        <div class="card-header">🔍 Quick Search</div>
+        <form action="/search" method="GET" id="searchForm">
+          <div class="form-group">
+            <label>From Station</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="fromInput" placeholder="Type station name or code..."
+                     autocomplete="off" required>
+              <input type="hidden" name="from" id="fromCode">
+              <div class="autocomplete-list" id="fromList"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>To Station</label>
+            <div class="autocomplete-wrapper">
+              <input type="text" id="toInput" placeholder="Type station name or code..."
+                     autocomplete="off" required>
+              <input type="hidden" name="to" id="toCode">
+              <div class="autocomplete-list" id="toList"></div>
+            </div>
+          </div>
+          <div class="form-group">
+            <label>Journey Date</label>
+            <input type="date" name="date" id="dateInput"
+                   value="<%= new Date(Date.now() + 86400000).toISOString().split('T')[0] %>">
+          </div>
+          <button type="submit" class="btn btn-accent btn-block">Search Trains</button>
+        </form>
+      </div>
+
+      <!-- Right Column -->
+      <div>
+        <!-- PNR Status -->
+        <div class="card">
+          <div class="card-header">📋 PNR Status</div>
+          <form action="/pnr" method="POST">
+            <div class="form-group">
+              <label>PNR Number</label>
+              <input type="text" name="pnr" placeholder="Enter 10-digit PNR" required>
+            </div>
+            <button type="submit" class="btn btn-primary btn-block">Check Status</button>
+          </form>
+        </div>
+
+        <!-- Popular Routes -->
+        <div class="card">
+          <div class="card-header">🔥 Try These Routes</div>
+          <p style="font-size: 0.8rem; color: var(--success); margin-bottom: 10px;">
+            ✓ These trains run <strong>daily</strong> — pick any date!
+          </p>
+          <div style="display: flex; flex-direction: column; gap: 6px;">
+            <a href="#" class="class-badge quick-route" data-from="NDLS" data-from-name="New Delhi" data-to="BCT" data-to-name="Mumbai Central" style="justify-content: space-between;">
+              <span><strong>NDLS → BCT</strong></span>
+              <span style="font-size: 0.8rem; color: var(--text-light);">Mumbai Rajdhani</span>
+            </a>
+            <a href="#" class="class-badge quick-route" data-from="BCT" data-from-name="Mumbai Central" data-to="NDLS" data-to-name="New Delhi" style="justify-content: space-between;">
+              <span><strong>BCT → NDLS</strong></span>
+              <span style="font-size: 0.8rem; color: var(--text-light);">Mumbai Rajdhani</span>
+            </a>
+            <a href="#" class="class-badge quick-route" data-from="NDLS" data-from-name="New Delhi" data-to="HWH" data-to-name="Howrah Junction" style="justify-content: space-between;">
+              <span><strong>NDLS → HWH</strong></span>
+              <span style="font-size: 0.8rem; color: var(--text-light);">Howrah Rajdhani</span>
+            </a>
+            <a href="#" class="class-badge quick-route" data-from="HWH" data-from-name="Howrah Junction" data-to="NDLS" data-to-name="New Delhi" style="justify-content: space-between;">
+              <span><strong>HWH → NDLS</strong></span>
+              <span style="font-size: 0.8rem; color: var(--text-light);">Howrah Rajdhani</span>
+            </a>
+            <a href="#" class="class-badge quick-route" data-from="NDLS" data-from-name="New Delhi" data-to="SBC" data-to-name="KSR Bengaluru" style="justify-content: space-between;">
+              <span><strong>NDLS → SBC</strong></span>
+              <span style="font-size: 0.8rem; color: var(--text-light);">Karnataka Express</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>IRCTC E-Ticketing System</p>
+  </footer>
+
+  <script>
+    // Station data from server
+    const stations = <%- JSON.stringify(typeof stations !== 'undefined' ? stations : []) %>;
+
+    // Autocomplete setup
+    function setupAutocomplete(inputId, listId, codeInputId) {
+      const input = document.getElementById(inputId);
+      const list = document.getElementById(listId);
+      const codeInput = document.getElementById(codeInputId);
+      let activeIndex = -1;
+
+      input.addEventListener('input', function() {
+        const query = this.value.toLowerCase().trim();
+        activeIndex = -1;
+
+        if (query.length === 0) {
+          list.classList.remove('show');
+          codeInput.value = '';
+          return;
+        }
+
+        const matches = stations.filter(s =>
+          s.code.toLowerCase().includes(query) ||
+          s.name.toLowerCase().includes(query) ||
+          s.city.toLowerCase().includes(query)
+        ).slice(0, 10);
+
+        if (matches.length === 0) {
+          list.classList.remove('show');
+          return;
+        }
+
+        list.innerHTML = matches.map((s, i) =>
+          `<div class="autocomplete-item" data-code="${s.code}" data-name="${s.name}" data-index="${i}">
+            <span class="code">${s.code}</span>
+            <span class="name">${s.name}</span>
+            <span class="city">${s.city}</span>
+          </div>`
+        ).join('');
+        list.classList.add('show');
+
+        // Click handler
+        list.querySelectorAll('.autocomplete-item').forEach(item => {
+          item.addEventListener('click', function() {
+            const code = this.dataset.code;
+            const name = this.dataset.name;
+            input.value = `${code} — ${name}`;
+            codeInput.value = code;
+            list.classList.remove('show');
+          });
+        });
+      });
+
+      // Keyboard navigation
+      input.addEventListener('keydown', function(e) {
+        const items = list.querySelectorAll('.autocomplete-item');
+        if (e.key === 'ArrowDown') {
+          e.preventDefault();
+          activeIndex = Math.min(activeIndex + 1, items.length - 1);
+          items.forEach((el, i) => el.classList.toggle('active', i === activeIndex));
+        } else if (e.key === 'ArrowUp') {
+          e.preventDefault();
+          activeIndex = Math.max(activeIndex - 1, 0);
+          items.forEach((el, i) => el.classList.toggle('active', i === activeIndex));
+        } else if (e.key === 'Enter' && activeIndex >= 0) {
+          e.preventDefault();
+          items[activeIndex].click();
+        }
+      });
+
+      // Close on click outside
+      document.addEventListener('click', function(e) {
+        if (!input.contains(e.target) && !list.contains(e.target)) {
+          list.classList.remove('show');
+        }
+      });
+
+      // Focus shows list if there's input
+      input.addEventListener('focus', function() {
+        if (this.value.length > 0) {
+          this.dispatchEvent(new Event('input'));
+        }
+      });
+    }
+
+    setupAutocomplete('fromInput', 'fromList', 'fromCode');
+    setupAutocomplete('toInput', 'toList', 'toCode');
+
+    // Form validation — ensure hidden code fields are filled
+    document.getElementById('searchForm').addEventListener('submit', function(e) {
+      const fromCode = document.getElementById('fromCode').value;
+      const toCode = document.getElementById('toCode').value;
+
+      if (!fromCode) {
+        // Try to match typed text to a station code directly
+        const typed = document.getElementById('fromInput').value.toUpperCase().trim();
+        const match = stations.find(s => s.code === typed);
+        if (match) {
+          document.getElementById('fromCode').value = match.code;
+        } else {
+          e.preventDefault();
+          alert('Please select a valid From station from the suggestions');
+          return;
+        }
+      }
+      if (!toCode) {
+        const typed = document.getElementById('toInput').value.toUpperCase().trim();
+        const match = stations.find(s => s.code === typed);
+        if (match) {
+          document.getElementById('toCode').value = match.code;
+        } else {
+          e.preventDefault();
+          alert('Please select a valid To station from the suggestions');
+          return;
+        }
+      }
+    });
+
+    // Quick route clicks — fill the search form
+    document.querySelectorAll('.quick-route').forEach(link => {
+      link.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.getElementById('fromInput').value = `${this.dataset.from} — ${this.dataset.fromName}`;
+        document.getElementById('fromCode').value = this.dataset.from;
+        document.getElementById('toInput').value = `${this.dataset.to} — ${this.dataset.toName}`;
+        document.getElementById('toCode').value = this.dataset.to;
+        // Submit the form
+        document.getElementById('searchForm').submit();
+      });
+    });
+  </script>
+</body>
+</html>

@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+  <style>
+    .wallet-hero {
+      background: linear-gradient(135deg, #1a237e, #3f51b5);
+      color: white; padding: 30px; border-radius: 12px;
+      text-align: center; margin-bottom: 24px;
+    }
+    .wallet-balance { font-size: 3rem; font-weight: 800; margin: 12px 0; }
+    .txn-table { width: 100%; border-collapse: collapse; font-size: 0.88rem; }
+    .txn-table th { background: var(--primary); color: white; padding: 10px 14px; text-align: left; }
+    .txn-table td { padding: 10px 14px; border-bottom: 1px solid #eee; }
+    .txn-table tr:hover { background: #f5f5f5; }
+    .badge-credit { background: #e8f5e9; color: #2e7d32; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+    .badge-debit { background: #fbe9e7; color: #c62828; padding: 3px 10px; border-radius: 12px; font-size: 0.78rem; font-weight: 600; }
+  </style>
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">🚂 IRCTC <span>E-Ticketing</span></a>
+      <ul class="nav-links">
+        <li><a href="/search">Search Trains</a></li>
+        <li><a href="/wallet" style="color: #ff9800; font-weight: 600;">💰 Wallet</a></li>
+        <% if (user && user.is_admin) { %>
+          <li><a href="/admin">📊 Admin</a></li>
+        <% } %>
+        <% if (user) { %>
+          <li><a href="/bookings">My Bookings</a></li>
+          <li><a href="/logout">Logout (<%= user.full_name.split(' ')[0] %>)</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </nav>
+
+  <% if (flash) { %>
+    <div class="container">
+      <div class="flash flash-<%= flash.type %>"><%= flash.message %></div>
+    </div>
+  <% } %>
+
+  <div class="container" style="margin-top: 24px;">
+
+    <!-- Wallet Balance Card -->
+    <div class="wallet-hero">
+      <div style="font-size: 0.9rem; opacity: 0.8;">💰 Your Wallet Balance</div>
+      <div class="wallet-balance">₹<%= wallet.balance.toFixed(2) %></div>
+      <div style="font-size: 0.85rem; opacity: 0.7;"><%= wallet.email %></div>
+    </div>
+
+    <!-- Transaction History -->
+    <div class="card">
+      <div class="card-header">📋 Transaction History</div>
+
+      <% if (transactions.length === 0) { %>
+        <p style="padding: 20px; text-align: center; color: var(--text-light);">
+          No transactions yet. Your booking payments will appear here.
+        </p>
+      <% } else { %>
+        <div style="overflow-x: auto;">
+          <table class="txn-table">
+            <thead>
+              <tr>
+                <th>Date & Time</th>
+                <th>Type</th>
+                <th>Amount</th>
+                <th>Balance After</th>
+                <th>Description</th>
+              </tr>
+            </thead>
+            <tbody>
+              <% transactions.forEach(function(txn) { %>
+                <tr>
+                  <td><%= new Date(txn.created_at).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata' }) %></td>
+                  <td>
+                    <span class="badge-<%= txn.type.toLowerCase() %>">
+                      <%= txn.type %>
+                    </span>
+                  </td>
+                  <td style="font-weight: 600; color: <%= txn.type === 'CREDIT' ? '#2e7d32' : '#c62828' %>;">
+                    <%= txn.type === 'CREDIT' ? '+' : '-' %>₹<%= txn.amount.toFixed(2) %>
+                  </td>
+                  <td>₹<%= txn.balance_after.toFixed(2) %></td>
+                  <td><%= txn.description %></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        </div>
+      <% } %>
+    </div>
+  </div>
+
+  <footer class="footer">
+    <p>IRCTC E-Ticketing System</p>
+  </footer>
+</body>
+</html>

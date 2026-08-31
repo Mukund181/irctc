@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">🚂 IRCTC <span>E-Ticketing</span></a>
+      <ul class="nav-links">
+        <li><a href="/search">Search Trains</a></li>
+        <li><a href="/pnr" class="active">PNR Enquiry</a></li>
+        <% if (user) { %>
+          <li><a href="/wallet" style="color: #ff9800; font-weight: 600;">💰 ₹<%= (user.wallet_balance || 0).toFixed(0) %></a></li>
+          <li><a href="/bookings">My Bookings</a></li>
+          <li><a href="/logout">Logout</a></li>
+        <% } else { %>
+          <li><a href="/login">Login</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </nav>
+
+  <% if (flash) { %>
+    <div class="container"><div class="flash flash-<%= flash.type %>"><%= flash.message %></div></div>
+  <% } %>
+
+  <div class="container">
+    <div class="card" style="max-width: 600px; margin: 0 auto;">
+      <div class="card-header">🔎 PNR Enquiry</div>
+
+      <form method="POST" action="/pnr">
+        <div class="form-group">
+          <label>PNR Number</label>
+          <input type="text" name="pnr" placeholder="Enter 10-digit PNR" required
+                 maxlength="10" style="font-size: 1.2rem; text-align: center; letter-spacing: 2px;">
+        </div>
+        <button type="submit" class="btn btn-primary btn-block">Check PNR Status</button>
+      </form>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="flash flash-error" style="margin-top: 16px;"><%= error %></div>
+      <% } %>
+
+      <% if (booking) { %>
+        <hr style="margin: 24px 0; border-color: #eee;">
+
+        <div class="pnr-display">
+          <div style="font-size: 0.85rem; color: var(--text-light);">PNR</div>
+          <div class="pnr-number"><%= booking.pnr %></div>
+          <div style="margin-top: 8px;">
+            <span class="status-badge status-<%= booking.status %>"><%= booking.status %></span>
+          </div>
+        </div>
+
+        <table>
+          <tr><td><strong>Train</strong></td><td><%= booking.train_number %> — <%= booking.train_name %></td></tr>
+          <tr><td><strong>Class</strong></td><td><%= booking.class_type %></td></tr>
+          <tr><td><strong>Date</strong></td><td><%= new Date(booking.journey_date).toLocaleDateString('en-IN') %></td></tr>
+          <tr><td><strong>Route</strong></td><td><%= booking.from_station %> → <%= booking.to_station %></td></tr>
+          <tr><td><strong>Fare</strong></td><td style="font-weight: 700;">₹<%= booking.total_fare %></td></tr>
+        </table>
+
+        <% if (booking.passengers && booking.passengers[0] && booking.passengers[0].name) { %>
+          <table style="margin-top: 12px;">
+            <thead><tr><th>#</th><th>Name</th><th>Age</th><th>Seat</th><th>Status</th></tr></thead>
+            <tbody>
+              <% booking.passengers.forEach((p, i) => { %>
+                <tr>
+                  <td><%= i + 1 %></td>
+                  <td><%= p.name %></td>
+                  <td><%= p.age %></td>
+                  <td><%= p.seat_number || '—' %></td>
+                  <td><span class="status-badge status-<%= p.status || 'PENDING' %>"><%= p.status || 'PENDING' %></span></td>
+                </tr>
+              <% }); %>
+            </tbody>
+          </table>
+        <% } %>
+      <% } %>
+    </div>
+  </div>
+
+  <footer class="footer"><p>IRCTC E-Ticketing System</p></footer>
+</body>
+</html>

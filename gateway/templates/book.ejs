@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title><%= title %></title>
+  <link rel="stylesheet" href="/css/style.css">
+</head>
+<body>
+  <nav class="navbar">
+    <div class="navbar-inner">
+      <a href="/" class="logo">🚂 IRCTC <span>E-Ticketing</span></a>
+      <ul class="nav-links">
+        <li><a href="/search">Search Trains</a></li>
+        <li><a href="/pnr">PNR Enquiry</a></li>
+        <% if (user) { %>
+          <li><a href="/wallet" style="color: #ff9800; font-weight: 600;">💰 ₹<%= (user.wallet_balance || 0).toFixed(0) %></a></li>
+          <li><a href="/bookings">My Bookings</a></li>
+          <li><a href="/logout">Logout (<%= user.full_name.split(' ')[0] %>)</a></li>
+        <% } else { %>
+          <li><a href="/login">Login</a></li>
+        <% } %>
+      </ul>
+    </div>
+  </nav>
+
+  <% if (flash) { %>
+    <div class="container"><div class="flash flash-<%= flash.type %>"><%= flash.message %></div></div>
+  <% } %>
+
+  <div class="container">
+    <div class="card">
+      <div class="card-header">🎫 Book Ticket</div>
+
+      <% if (typeof error !== 'undefined' && error) { %>
+        <div class="flash flash-error"><%= error %></div>
+      <% } %>
+
+      <div style="background: #e8eaf6; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px;">
+        <strong><%= train.train_number %> — <%= train.name %></strong>
+        <br>
+        <span style="font-size: 0.9rem; color: var(--text-light);">
+          <%= query.from %> → <%= query.to %> | Class: <%= query.class_type %> | Date: <%= query.date %>
+          | Fare: ₹<%= query.fare %>/person
+        </span>
+      </div>
+
+      <form method="POST" action="/book" id="bookingForm">
+        <input type="hidden" name="train_id" value="<%= query.train_id %>">
+        <input type="hidden" name="class_type" value="<%= query.class_type %>">
+        <input type="hidden" name="journey_date" value="<%= query.date %>">
+        <input type="hidden" name="from_station" value="<%= query.from %>">
+        <input type="hidden" name="to_station" value="<%= query.to %>">
+
+        <div id="passengers">
+          <div class="passenger-entry">
+            <h4>Passenger 1</h4>
+            <div class="form-row">
+              <div class="form-group">
+                <label>Name</label>
+                <input type="text" name="passenger_name_0" required placeholder="Full name">
+              </div>
+              <div class="form-group">
+                <label>Age</label>
+                <input type="number" name="passenger_age_0" required min="1" max="120" placeholder="Age">
+              </div>
+              <div class="form-group">
+                <label>Gender</label>
+                <select name="passenger_gender_0">
+                  <option value="male">Male</option>
+                  <option value="female">Female</option>
+                  <option value="other">Other</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label>Berth Pref</label>
+                <select name="passenger_berth_0">
+                  <option value="">No Preference</option>
+                  <option value="LB">Lower Berth</option>
+                  <option value="MB">Middle Berth</option>
+                  <option value="UB">Upper Berth</option>
+                  <option value="SL">Side Lower</option>
+                  <option value="SU">Side Upper</option>
+                </select>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div style="margin: 16px 0;">
+          <button type="button" id="addPassenger" class="btn btn-sm btn-primary" onclick="addPassenger()">
+            + Add Passenger
+          </button>
+          <span style="font-size: 0.8rem; color: var(--text-light); margin-left: 8px;">Max 6 passengers</span>
+        </div>
+
+        <div style="background: #fff3e0; padding: 12px 16px; border-radius: 4px; margin-bottom: 16px;">
+          <strong>Total Fare: ₹<span id="totalFare"><%= query.fare %></span></strong>
+          <span style="font-size: 0.85rem; color: var(--text-light);"> (₹<%= query.fare %> × <span id="passengerCount">1</span> passenger<span id="pluralS"></span>)</span>
+        </div>
+
+        <button type="submit" class="btn btn-accent btn-block" style="font-size: 1.1rem; padding: 14px;">
+          🔒 Proceed to Book
+        </button>
+      </form>
+    </div>
+  </div>
+
+  <footer class="footer"><p>IRCTC E-Ticketing System</p></footer>
+
+  <script>
+    let passengerCount = 1;
+    const farePerPerson = <%= query.fare %>;
+
+    function addPassenger() {
+      if (passengerCount >= 6) { alert('Maximum 6 passengers allowed'); return; }
+
+      const i = passengerCount;
+      const html = `
+        <div class="passenger-entry" id="passenger_${i}">
+          <h4>Passenger ${i + 1}
+            <button type="button" onclick="removePassenger(${i})" class="btn btn-danger btn-sm" style="float:right;">Remove</button>
+          </h4>
+          <div class="form-row">
+            <div class="form-group">
+              <label>Name</label>
+              <input type="text" name="passenger_name_${i}" required placeholder="Full name">
+            </div>
+            <div class="form-group">
+              <label>Age</label>
+              <input type="number" name="passenger_age_${i}" required min="1" max="120" placeholder="Age">
+            </div>
+            <div class="form-group">
+              <label>Gender</label>
+              <select name="passenger_gender_${i}">
+                <option value="male">Male</option>
+                <option value="female">Female</option>
+                <option value="other">Other</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label>Berth Pref</label>
+              <select name="passenger_berth_${i}">
+                <option value="">No Preference</option>
+                <option value="LB">Lower Berth</option>
+                <option value="MB">Middle Berth</option>
+                <option value="UB">Upper Berth</option>
+              </select>
+            </div>
+          </div>
+        </div>
+      `;
+      document.getElementById('passengers').insertAdjacentHTML('beforeend', html);
+      passengerCount++;
+      updateFare();
+    }
+
+    function removePassenger(i) {
+      document.getElementById('passenger_' + i).remove();
+      passengerCount--;
+      updateFare();
+    }
+
+    function updateFare() {
+      document.getElementById('totalFare').textContent = (farePerPerson * passengerCount).toFixed(2);
+      document.getElementById('passengerCount').textContent = passengerCount;
+      document.getElementById('pluralS').textContent = passengerCount > 1 ? 's' : '';
+    }
+  </script>
+</body>
+</html>

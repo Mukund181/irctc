@@ -1,0 +1,57 @@
+# Ingress controller for routing external traffic
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: irctc-ingress
+  namespace: irctc
+  annotations:
+    nginx.ingress.kubernetes.io/rate-limit: "100"
+    nginx.ingress.kubernetes.io/rate-limit-window: "1m"
+    nginx.ingress.kubernetes.io/proxy-body-size: "1m"
+spec:
+  ingressClassName: nginx
+  rules:
+    - host: irctc.example.com
+      http:
+        paths:
+          # Default: Gateway (SSR frontend)
+          - path: /
+            pathType: Prefix
+            backend:
+              service:
+                name: gateway
+                port:
+                  number: 3000
+
+          # API routes
+          - path: /api/auth
+            pathType: Prefix
+            backend:
+              service:
+                name: auth-service
+                port:
+                  number: 3001
+
+          - path: /api/trains
+            pathType: Prefix
+            backend:
+              service:
+                name: train-service
+                port:
+                  number: 8001
+
+          - path: /api/bookings
+            pathType: Prefix
+            backend:
+              service:
+                name: booking-service
+                port:
+                  number: 3002
+
+          - path: /api/payments
+            pathType: Prefix
+            backend:
+              service:
+                name: payment-service
+                port:
+                  number: 3003

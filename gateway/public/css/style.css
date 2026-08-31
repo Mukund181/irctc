@@ -1,0 +1,407 @@
+/* ═══════════════════════════════════════════════════════════
+   IRCTC E-Ticketing System — Stylesheet
+   Simple, functional design matching IRCTC aesthetic
+   ═══════════════════════════════════════════════════════════ */
+
+:root {
+  --primary: #1a237e;
+  --primary-light: #3949ab;
+  --accent: #e65100;
+  --accent-light: #ff6d00;
+  --success: #2e7d32;
+  --error: #c62828;
+  --warning: #f57f17;
+  --bg: #f5f5f5;
+  --white: #ffffff;
+  --text: #212121;
+  --text-light: #757575;
+  --border: #e0e0e0;
+  --shadow: 0 2px 4px rgba(0,0,0,0.1);
+}
+
+* { margin: 0; padding: 0; box-sizing: border-box; }
+
+body {
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+/* ── Header / Navbar ─────────────────────────────────── */
+
+.navbar {
+  background: linear-gradient(135deg, var(--primary) 0%, var(--primary-light) 100%);
+  color: white;
+  padding: 0;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.navbar-inner {
+  max-width: 1200px;
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 20px;
+  height: 60px;
+}
+
+.navbar .logo {
+  font-size: 1.4rem;
+  font-weight: 700;
+  color: white;
+  text-decoration: none;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.navbar .logo span { color: var(--accent-light); }
+
+.nav-links {
+  display: flex;
+  gap: 4px;
+  list-style: none;
+}
+
+.nav-links a {
+  color: rgba(255,255,255,0.9);
+  text-decoration: none;
+  padding: 8px 16px;
+  border-radius: 4px;
+  font-size: 0.9rem;
+  transition: background 0.2s;
+}
+
+.nav-links a:hover { background: rgba(255,255,255,0.15); }
+.nav-links a.active { background: rgba(255,255,255,0.2); }
+
+/* ── Container ───────────────────────────────────────── */
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 20px;
+}
+
+/* ── Flash Messages ──────────────────────────────────── */
+
+.flash {
+  padding: 12px 20px;
+  border-radius: 4px;
+  margin-bottom: 20px;
+  font-weight: 500;
+  border-left: 4px solid;
+}
+
+.flash-success { background: #e8f5e9; color: var(--success); border-color: var(--success); }
+.flash-error { background: #ffebee; color: var(--error); border-color: var(--error); }
+.flash-warning { background: #fff8e1; color: var(--warning); border-color: var(--warning); }
+
+/* ── Cards ───────────────────────────────────────────── */
+
+.card {
+  background: var(--white);
+  border-radius: 8px;
+  box-shadow: var(--shadow);
+  padding: 24px;
+  margin-bottom: 20px;
+}
+
+.card-header {
+  font-size: 1.2rem;
+  font-weight: 600;
+  color: var(--primary);
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 2px solid var(--primary);
+}
+
+/* ── Forms ────────────────────────────────────────────── */
+
+.form-group {
+  margin-bottom: 16px;
+}
+
+.form-group label {
+  display: block;
+  margin-bottom: 4px;
+  font-weight: 500;
+  font-size: 0.9rem;
+  color: var(--text);
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 10px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.95rem;
+  transition: border-color 0.2s;
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  outline: none;
+  border-color: var(--primary);
+  box-shadow: 0 0 0 2px rgba(26,35,126,0.1);
+}
+
+.form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 16px;
+}
+
+/* ── Buttons ─────────────────────────────────────────── */
+
+.btn {
+  display: inline-block;
+  padding: 10px 24px;
+  border: none;
+  border-radius: 4px;
+  font-size: 0.95rem;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: none;
+  text-align: center;
+  transition: all 0.2s;
+}
+
+.btn-primary { background: var(--primary); color: white; }
+.btn-primary:hover { background: var(--primary-light); }
+
+.btn-accent { background: var(--accent); color: white; }
+.btn-accent:hover { background: var(--accent-light); }
+
+.btn-success { background: var(--success); color: white; }
+.btn-success:hover { background: #388e3c; }
+
+.btn-danger { background: var(--error); color: white; }
+.btn-danger:hover { background: #d32f2f; }
+
+.btn-sm { padding: 6px 14px; font-size: 0.85rem; }
+.btn-block { display: block; width: 100%; }
+
+/* ── Tables ──────────────────────────────────────────── */
+
+.table-responsive { overflow-x: auto; }
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.9rem;
+}
+
+table th {
+  background: var(--primary);
+  color: white;
+  padding: 10px 12px;
+  text-align: left;
+  font-weight: 500;
+}
+
+table td {
+  padding: 10px 12px;
+  border-bottom: 1px solid var(--border);
+}
+
+table tr:hover { background: #f8f8f8; }
+
+/* ── Train Search Results ────────────────────────────── */
+
+.train-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 12px;
+  background: var(--white);
+  transition: box-shadow 0.2s;
+}
+
+.train-card:hover { box-shadow: 0 4px 12px rgba(0,0,0,0.1); }
+
+.train-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.train-number {
+  font-weight: 700;
+  color: var(--primary);
+  font-size: 1.1rem;
+}
+
+.train-name {
+  color: var(--text-light);
+  font-size: 0.9rem;
+}
+
+.train-type {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  background: var(--primary);
+  color: white;
+}
+
+.train-route {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin: 12px 0;
+  padding: 12px;
+  background: #f8f9fa;
+  border-radius: 4px;
+}
+
+.station-info { text-align: center; }
+.station-code { font-weight: 700; font-size: 1.1rem; color: var(--primary); }
+.station-time { font-size: 0.9rem; color: var(--text-light); }
+
+.route-line {
+  flex: 1;
+  text-align: center;
+  color: var(--text-light);
+  font-size: 0.8rem;
+  position: relative;
+  margin: 0 20px;
+}
+
+.route-line::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 0;
+  right: 0;
+  height: 2px;
+  background: var(--border);
+}
+
+.route-line span {
+  background: #f8f9fa;
+  padding: 0 8px;
+  position: relative;
+  z-index: 1;
+}
+
+.class-options {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+}
+
+.class-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 6px 12px;
+  border: 1px solid var(--border);
+  border-radius: 4px;
+  font-size: 0.85rem;
+  text-decoration: none;
+  color: var(--text);
+  transition: all 0.2s;
+}
+
+.class-badge:hover {
+  border-color: var(--accent);
+  background: #fff3e0;
+}
+
+.class-badge .fare {
+  font-weight: 700;
+  color: var(--accent);
+}
+
+/* ── Booking Status ──────────────────────────────────── */
+
+.status-badge {
+  display: inline-block;
+  padding: 4px 12px;
+  border-radius: 20px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.status-CONFIRMED { background: #e8f5e9; color: var(--success); }
+.status-PENDING { background: #fff8e1; color: var(--warning); }
+.status-FAILED { background: #ffebee; color: var(--error); }
+.status-CANCELLED { background: #f5f5f5; color: var(--text-light); }
+
+/* ── PNR Box ─────────────────────────────────────────── */
+
+.pnr-display {
+  text-align: center;
+  padding: 20px;
+  background: #e8eaf6;
+  border-radius: 8px;
+  margin: 12px 0;
+}
+
+.pnr-number {
+  font-size: 2rem;
+  font-weight: 700;
+  color: var(--primary);
+  letter-spacing: 4px;
+}
+
+/* ── Hero Section ────────────────────────────────────── */
+
+.hero {
+  background: linear-gradient(135deg, var(--primary) 0%, #283593 50%, var(--primary-light) 100%);
+  color: white;
+  padding: 48px 20px;
+  text-align: center;
+  margin-bottom: 24px;
+}
+
+.hero h1 { font-size: 2rem; margin-bottom: 8px; }
+.hero p { font-size: 1.1rem; opacity: 0.9; }
+
+/* ── Passenger Form ──────────────────────────────────── */
+
+.passenger-entry {
+  padding: 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  margin-bottom: 12px;
+  background: #fafafa;
+}
+
+.passenger-entry h4 {
+  color: var(--primary);
+  margin-bottom: 12px;
+}
+
+/* ── Footer ──────────────────────────────────────────── */
+
+.footer {
+  background: var(--primary);
+  color: rgba(255,255,255,0.7);
+  text-align: center;
+  padding: 20px;
+  margin-top: 40px;
+  font-size: 0.85rem;
+}
+
+/* ── Responsive ──────────────────────────────────────── */
+
+@media (max-width: 768px) {
+  .navbar-inner { flex-direction: column; height: auto; padding: 10px 20px; }
+  .nav-links { flex-wrap: wrap; justify-content: center; }
+  .form-row { grid-template-columns: 1fr; }
+  .train-route { flex-direction: column; gap: 8px; }
+  .hero h1 { font-size: 1.5rem; }
+}
